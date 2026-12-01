@@ -14,6 +14,6 @@ public record ItemResumoResponse(
 
         @Schema(description = "URL da foto do produto — a primeira imagem cadastrada. "
                 + "Nulo quando o item não tem imagem.",
-                example = "/api/itens/1/imagens/1/download")
+                example = "/itens/1/imagem/download")
         String fotoUrl
 ) {}
