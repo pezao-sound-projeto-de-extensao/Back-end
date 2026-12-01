@@ -53,8 +53,10 @@ public class MovimentacaoController {
     @GetMapping
     @Operation(summary = "Lista o histórico de movimentações com filtros opcionais",
             description = "Filtra por produto (itemId), nome do produto (search), tipo, usuário e "
-                    + "período (dataInicio e dataFim no formato aaaa-MM-dd). O resultado é paginado "
-                    + "e ordenado da movimentação mais recente para a mais antiga.")
+                    + "período (dataInicio e dataFim no formato aaaa-MM-dd). O resultado é paginado e, por "
+                    + "padrão, ordenado da movimentação mais recente para a mais antiga. Use "
+                    + "sort=maisMovimentados,desc para trazer primeiro os produtos com mais "
+                    + "movimentações dentro dos filtros aplicados (combina com outros sorts).")
     @PreAuthorize(PODE_MOVIMENTAR)
     public ResponseEntity<Page<MovimentacaoResponse>> listar(
             @RequestParam(required = false) Integer itemId,

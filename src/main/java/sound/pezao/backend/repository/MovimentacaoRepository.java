@@ -1,8 +1,10 @@
 package sound.pezao.backend.repository;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import sound.pezao.backend.entities.Movimentacao;
@@ -12,42 +14,25 @@ import sound.pezao.backend.relatorio.dto.MovimentacaoHistoricoDTO;
 
 import java.time.LocalDate;
 
-public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Integer> {
+public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Integer>,
+        JpaSpecificationExecutor<Movimentacao> {
 
-    @Query(
-            value = """
-                    SELECT m
-                    FROM Movimentacao m
-                    JOIN m.item i
-                    WHERE (:itemId IS NULL OR i.id = :itemId)
-                    AND (:tipo IS NULL OR m.tipo = :tipo)
-                    AND (:usuarioId IS NULL OR m.usuario.id = :usuarioId)
-                    AND (:search IS NULL OR LOWER(i.nome) LIKE LOWER(CONCAT('%', :search, '%')))
-                    AND (:dataInicio IS NULL OR m.data >= :dataInicio)
-                    AND (:dataFim IS NULL OR m.data <= :dataFim)
-                    ORDER BY m.data DESC, m.criadoEm DESC, m.id DESC
-                    """,
-            countQuery = """
-                    SELECT COUNT(m)
-                    FROM Movimentacao m
-                    JOIN m.item i
-                    WHERE (:itemId IS NULL OR i.id = :itemId)
-                    AND (:tipo IS NULL OR m.tipo = :tipo)
-                    AND (:usuarioId IS NULL OR m.usuario.id = :usuarioId)
-                    AND (:search IS NULL OR LOWER(i.nome) LIKE LOWER(CONCAT('%', :search, '%')))
-                    AND (:dataInicio IS NULL OR m.data >= :dataInicio)
-                    AND (:dataFim IS NULL OR m.data <= :dataFim)
-                    """
-    )
-    Page<Movimentacao> findWithFilters(
-            @Param("itemId") Integer itemId,
-            @Param("tipo") TipoMovimentacao tipo,
-            @Param("usuarioId") Integer usuarioId,
-            @Param("search") String search,
-            @Param("dataInicio") LocalDate dataInicio,
-            @Param("dataFim") LocalDate dataFim,
+    default Page<Movimentacao> findWithFilters(
+            Integer itemId,
+            TipoMovimentacao tipo,
+            Integer usuarioId,
+            String search,
+            LocalDate dataInicio,
+            LocalDate dataFim,
             Pageable pageable
-    );
+    ) {
+        Pageable semOrdem = pageable.isPaged()
+                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize())
+                : Pageable.unpaged();
+        return findAll(
+                MovimentacaoSpecs.filtros(itemId, tipo, usuarioId, search, dataInicio, dataFim, pageable.getSort()),
+                semOrdem);
+    }
 
     @Query(
             value = """
