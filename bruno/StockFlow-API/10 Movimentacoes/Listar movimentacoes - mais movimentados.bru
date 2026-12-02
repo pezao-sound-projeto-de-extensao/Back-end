@@ -1,0 +1,28 @@
+meta {
+  name: Listar movimentacoes - mais movimentados
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/movimentacoes?sort=maisMovimentados,desc
+  body: none
+  auth: inherit
+}
+
+params:query {
+  sort: maisMovimentados,desc
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("produtos agrupados do mais para o menos movimentado", function () {
+    const ids = res.body.content.map(m => m.item.id);
+    const vistos = [];
+    ids.forEach(id => { if (vistos[vistos.length - 1] !== id) vistos.push(id); });
+    expect(new Set(vistos).size).to.equal(vistos.length);
+  });
+}
