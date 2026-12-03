@@ -1,5 +1,9 @@
 package sound.pezao.backend.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import sound.pezao.backend.config.CacheConfig;
+
 import java.util.List;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,12 +25,14 @@ public class CategoriaService {
         this.repository = repository;
     }
 
+    @Cacheable(CacheConfig.CATEGORIAS)
     public List<CategoriaResponse> findAll() {
         return CategoriaMapper.toResponse(repository.findAll());
     }
 
 
     @PreAuthorize("hasAuthority('CADASTRAR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.CATEGORIAS, allEntries = true)
     public CategoriaResponse create(CategoriaRequest request){
         if (repository.existsByNomeIgnoreCase(request.nome())) {
             throw new EntityNomeJaExisteException("Categoria", request.nome());
@@ -37,6 +43,7 @@ public class CategoriaService {
     }
 
     @PreAuthorize("hasAuthority('EDITAR_ITENS')")
+    @CacheEvict(cacheNames = {CacheConfig.CATEGORIAS, CacheConfig.DASHBOARD}, allEntries = true)
     public CategoriaResponse update(Integer id, CategoriaRequest request){
         Categoria categoria = repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Categoria", id));
@@ -47,6 +54,7 @@ public class CategoriaService {
     }
 
     @PreAuthorize("hasAuthority('EDITAR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.CATEGORIAS, allEntries = true)
     public void delete(Integer id){
         if (!repository.existsById(id)) {
             throw new EntityNotFoundException("Categoria", id);

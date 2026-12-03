@@ -1,6 +1,7 @@
 package sound.pezao.backend.service.storage;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ import java.net.URI;
 import java.util.UUID;
 
 @Component
+@ConditionalOnProperty(name = "app.storage.tipo", havingValue = "s3", matchIfMissing = true)
 public class S3ArmazenamentoStrategy implements ArmazenamentoArquivoStrategy {
 
     private final S3Client s3Client;

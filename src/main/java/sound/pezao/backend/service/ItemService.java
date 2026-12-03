@@ -1,5 +1,7 @@
 package sound.pezao.backend.service;
 
+import sound.pezao.backend.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import jakarta.transaction.Transactional;
@@ -22,6 +24,7 @@ import sound.pezao.backend.exception.ArquivoInvalidoException;
 import sound.pezao.backend.exception.EntityInativaException;
 import sound.pezao.backend.exception.EntityNotFoundException;
 import sound.pezao.backend.exception.EntityNomeJaExisteException;
+import sound.pezao.backend.mensageria.imagem.FilaDeImagens;
 import sound.pezao.backend.repository.ArquivoRepository;
 import sound.pezao.backend.repository.CategoriaRepository;
 import sound.pezao.backend.repository.ItemRepository;
@@ -47,7 +50,7 @@ public class ItemService {
     private final MovimentacaoService movimentacaoService;
     private final UsuarioAutenticadoService usuarioAutenticadoService;
     private final ArquivoRepository arquivoRepository;
-    private final ImagemItemProcessor imagemProcessor;
+    private final FilaDeImagens filaDeImagens;
 
     public ItemService(
             ItemRepository repository,
@@ -57,7 +60,7 @@ public class ItemService {
             MovimentacaoService movimentacaoService,
             UsuarioAutenticadoService usuarioAutenticadoService,
             ArquivoRepository arquivoRepository,
-            ImagemItemProcessor imagemProcessor
+            FilaDeImagens filaDeImagens
     ) {
         this.repository = repository;
         this.categoriaRepository = categoriaRepository;
@@ -66,11 +69,12 @@ public class ItemService {
         this.movimentacaoService = movimentacaoService;
         this.usuarioAutenticadoService = usuarioAutenticadoService;
         this.arquivoRepository = arquivoRepository;
-        this.imagemProcessor = imagemProcessor;
+        this.filaDeImagens = filaDeImagens;
     }
 
     @Transactional
     @PreAuthorize("hasAuthority('CADASTRAR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public ItemResponse create(ItemRequest request) {
         if (repository.existsByNomeIgnoreCase(request.nome())) {
             throw new EntityNomeJaExisteException("Item", request.nome());
@@ -142,6 +146,7 @@ public class ItemService {
     }
 
     @PreAuthorize("hasAuthority('EDITAR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public ItemResponse update(Integer id, ItemRequest request) {
         Item item = repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Item", id));
@@ -176,6 +181,7 @@ public class ItemService {
 
     @PreAuthorize("hasAuthority('EDITAR_ITENS')")
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public ItemResponse uploadImagem(Integer itemId, MultipartFile arquivo) {
         Item item = repository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item", itemId));
@@ -196,7 +202,7 @@ public class ItemService {
         arq.setTamanho(null);
         arquivoRepository.save(arq);
 
-        imagemProcessor.enfileirar(id, conteudo, chavesAntigas);
+        filaDeImagens.enfileirar(id, conteudo, chavesAntigas);
         log.info("produto_imagem_enviada produto={} imagem={} bytes={}", itemId, id, conteudo.length);
 
         return ItemMapper.toResponse(item, arquivoRepository);
@@ -240,6 +246,7 @@ public class ItemService {
     }
 
     @PreAuthorize("hasAuthority('EXCLUIR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public void inativar(Integer id) {
         Item item = repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Item", id));
@@ -249,6 +256,7 @@ public class ItemService {
     }
 
     @PreAuthorize("hasAuthority('EXCLUIR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public void reativar(Integer id) {
         Item item = repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Item", id));
@@ -259,6 +267,7 @@ public class ItemService {
 
     @PreAuthorize("hasAuthority('EXCLUIR_ITENS')")
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public void deletarImagem(Integer itemId) {
         Arquivo arq = arquivoRepository
                 .findByItem_IdAndTipoArquivo(itemId, "imagem")
