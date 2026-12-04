@@ -44,7 +44,8 @@ public final class StockFlowDesktop {
             System.getProperty("user.home") + "/stockflow"));
 
     private static final Logger log = LoggerFactory.getLogger(StockFlowDesktop.class);
-    private static final int PORTA = Integer.getInteger("server.port", 8080);
+    // 8081 e não 8080, a porta padrão de muito programa. Trocável com -Dserver.port no StockFlow.cfg.
+    private static final int PORTA = Integer.getInteger("server.port", 8081);
     private static final String ENDERECO = "http://localhost:" + PORTA;
     // Nome na rede local: Windows 10/11, iPhone, Mac e Android recente resolvem .local por mDNS.
     static final String NOME_NA_REDE = "stockflow";
@@ -85,6 +86,7 @@ public final class StockFlowDesktop {
         }
 
         argumentos = args;
+        System.setProperty("server.port", String.valueOf(PORTA)); // o Spring sobe na mesma porta
         System.setProperty("java.awt.headless", "false");
         criarIconeNaBandeja();
         anunciarNaRede();
