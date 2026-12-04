@@ -8,7 +8,7 @@ topo do arquivo.
 
 O resultado aparece ao lado do `.cmd`. A versão sai da data e da hora (`1.AA.DDDHH`), para cada geração
 atualizar a anterior:
-- `StockFlow-Setup-<versao>.exe`: instalador (pede administrador). Pergunta a pasta de instalação
+- `StockFlow-Setup-<versao>.exe`: instalador em português (pede administrador). Pergunta a pasta de instalação
   (padrão: Program Files) e se cria os atalhos na área de trabalho e no menu Iniciar; na tela final,
   *Iniciar o StockFlow* já vem marcado. Rodar uma versão nova por cima atualiza e mantém os dados.
 - `StockFlow-<versao>-portatil.zip`: a mesma coisa sem instalar. Basta extrair e abrir `StockFlow.exe`.
@@ -26,8 +26,9 @@ Quem usa não precisa de internet nem de Java: a JVM vai junto.
 - **E-mail remetente** (recuperação de senha): *Configurar e-mail...* pede servidor SMTP, porta, usuário,
   senha e remetente, testa a conexão e reinicia o sistema. No Gmail, use uma
   [senha de app](https://myaccount.google.com/apppasswords).
-- **Celular:** no mesmo Wi-Fi, abra o endereço que aparece em *Acessar pelo celular...* no ícone da
-  bandeja (ex.: `http://192.168.0.10:8080`). O instalador libera o `StockFlow.exe` no Firewall do Windows
+- **Celular:** no mesmo Wi-Fi, abra `http://stockflow.local:8080` (o StockFlow anuncia esse nome na rede
+  por mDNS; Windows 10/11, iPhone e Android recente reconhecem). Se não abrir, use o IP que aparece em
+  *Acessar pelo celular...* no ícone da bandeja (ex.: `http://192.168.0.10:8080`). O instalador libera o `StockFlow.exe` no Firewall do Windows
   só para a rede local; na versão portátil, aceite o aviso do firewall na primeira vez. Troque a senha
   do admin padrão, pois agora a rede enxerga a tela de login.
 - **Porta:** 8080. Se estiver ocupada, adicione `java-options=-Dserver.port=9090` em

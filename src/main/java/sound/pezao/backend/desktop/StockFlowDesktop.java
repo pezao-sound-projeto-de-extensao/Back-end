@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.context.ConfigurableApplicationContext;
 import sound.pezao.backend.BackendApplication;
 
+import javax.jmdns.JmDNS;
 import javax.swing.JOptionPane;
 import java.awt.Desktop;
 import java.awt.Image;
@@ -18,6 +19,7 @@ import java.awt.Toolkit;
 import java.awt.TrayIcon;
 import java.io.IOException;
 import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.net.URI;
@@ -30,6 +32,8 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
 
 /** Entrada do executável Windows: sobe o backend com o front embutido e fica na bandeja do sistema. */
 public final class StockFlowDesktop {
@@ -42,6 +46,8 @@ public final class StockFlowDesktop {
     private static final Logger log = LoggerFactory.getLogger(StockFlowDesktop.class);
     private static final int PORTA = Integer.getInteger("server.port", 8080);
     private static final String ENDERECO = "http://localhost:" + PORTA;
+    // Nome na rede local: Windows 10/11, iPhone, Mac e Android recente resolvem .local por mDNS.
+    static final String NOME_NA_REDE = "stockflow";
 
     // Edge vem em todo Windows 10/11; --app abre só a página, sem abas nem barra de endereço.
     private static final List<String[]> NAVEGADORES = List.of(
@@ -55,6 +61,7 @@ public final class StockFlowDesktop {
     private static volatile ConfigurableApplicationContext contexto;
     private static TrayIcon icone;
     private static boolean navegadorAberto;
+    private static final List<JmDNS> anuncios = new CopyOnWriteArrayList<>();
 
     private StockFlowDesktop() {
     }
@@ -80,6 +87,7 @@ public final class StockFlowDesktop {
         argumentos = args;
         System.setProperty("java.awt.headless", "false");
         criarIconeNaBandeja();
+        anunciarNaRede();
         iniciar();
     }
 
@@ -127,6 +135,7 @@ public final class StockFlowDesktop {
 
     private static void sair() {
         int codigo = contexto != null ? SpringApplication.exit(contexto) : 0;
+        anuncios.forEach(StockFlowDesktop::fechar);
         if (icone != null) {
             SystemTray.getSystemTray().remove(icone);
         }
@@ -184,22 +193,46 @@ public final class StockFlowDesktop {
         }
     }
 
+    /** Responde stockflow.local com o IP de cada placa na rede local. Em segundo plano: o anúncio leva segundos. */
+    private static void anunciarNaRede() {
+        for (InetAddress ip : ipsNaRede()) {
+            Thread.ofVirtual().start(() -> {
+                try {
+                    anuncios.add(JmDNS.create(ip, NOME_NA_REDE));
+                } catch (IOException e) {
+                    log.warn("Não foi possível anunciar {}.local em {}.", NOME_NA_REDE, ip, e);
+                }
+            });
+        }
+    }
+
+    private static void fechar(JmDNS anuncio) {
+        try {
+            anuncio.close();
+        } catch (IOException e) {
+            log.debug("Falha ao encerrar o anúncio na rede.", e);
+        }
+    }
+
     private static void mostrarEnderecoNaRede() {
-        List<String> enderecos = enderecosNaRede();
-        ConfiguracaoEmail.avisar(enderecos.isEmpty()
+        List<InetAddress> ips = ipsNaRede();
+        String alternativas = ips.stream().map(ip -> "http://" + ip.getHostAddress() + ":" + PORTA)
+                .collect(Collectors.joining("\n"));
+        ConfiguracaoEmail.avisar(ips.isEmpty()
                 ? "Este computador não está conectado a nenhuma rede local."
-                : "No celular, conectado ao mesmo Wi-Fi deste computador, abra:\n\n" + String.join("\n", enderecos),
+                : "No celular, conectado ao mesmo Wi-Fi deste computador, abra:\n\n"
+                        + "http://" + NOME_NA_REDE + ".local:" + PORTA
+                        + "\n\nSe não abrir (alguns Android não reconhecem .local), use:\n" + alternativas,
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
     /** IPv4 da rede local (192.168.x.x, 10.x.x.x...) de cada placa ligada: Wi-Fi, cabo. */
-    static List<String> enderecosNaRede() {
+    static List<InetAddress> ipsNaRede() {
         try {
             return NetworkInterface.networkInterfaces()
                     .filter(StockFlowDesktop::ligada)
                     .flatMap(NetworkInterface::inetAddresses)
                     .filter(ip -> ip instanceof Inet4Address && ip.isSiteLocalAddress())
-                    .map(ip -> "http://" + ip.getHostAddress() + ":" + PORTA)
                     .toList();
         } catch (SocketException e) {
             log.warn("Não foi possível listar as placas de rede.", e);
