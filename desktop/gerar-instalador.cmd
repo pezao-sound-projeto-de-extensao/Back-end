@@ -105,9 +105,12 @@ try {
     $saida = Join-Path $trabalho "saida"
     New-Item $entrada -ItemType Directory | Out-Null
     Copy-Item (Join-Path $backend "target\app.jar") $entrada
+    # Memória para um usuário só (testado com fotos de 48 MP): ~330 MB aberto, ~520 MB no pico.
+    # Fica o G1: com o SerialGC a foto de 48 MP não cabe nos 256 MB.
+    $memoria = "-Xmx256m -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k"
     Executar "jpackage (pasta portátil)" {
         jpackage --type app-image --name StockFlow --app-version $Versao --vendor "Pezao Sound" `
-            --input $entrada --main-jar app.jar --java-options "-Xmx512m" --icon $icone --dest $saida
+            --input $entrada --main-jar app.jar --java-options $memoria --icon $icone --dest $saida
     }
     $zipPortatil = Join-Path $Destino "StockFlow-$Versao-portatil.zip"
     Compress-Archive (Join-Path $saida "StockFlow") $zipPortatil -Force
