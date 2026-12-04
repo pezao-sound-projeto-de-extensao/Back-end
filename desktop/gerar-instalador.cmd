@@ -110,18 +110,22 @@ try {
     $memoria = "-Xmx256m -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k"
     Executar "jpackage (pasta portátil)" {
         jpackage --type app-image --name StockFlow --app-version $Versao --vendor "Pezao Sound" `
-            --input $entrada --main-jar app.jar --java-options $memoria --icon $icone --dest $saida
+            --input $entrada --main-jar app.jar --java-options $memoria --icon $icone --dest $saida `
+            --java-options '-Dstockflow.pasta=$ROOTDIR/dados'
     }
     $zipPortatil = Join-Path $Destino "StockFlow-$Versao-portatil.zip"
     Compress-Archive (Join-Path $saida "StockFlow") $zipPortatil -Force
 
     # 5. Instalador. O upgrade-uuid é fixo: instalar uma versão nova substitui a anterior (os dados ficam).
+    # Pergunta a pasta e os atalhos; desktop\instalador\main.wxs libera a pasta dados para todos os usuários,
+    # abre o firewall para a rede local e põe "Iniciar o StockFlow" na tela final.
     $instalador = $null
     try {
         Executar "jpackage (instalador)" {
             jpackage --type exe --app-image (Join-Path $saida "StockFlow") --name StockFlow --app-version $Versao `
                 --vendor "Pezao Sound" --description "StockFlow - estoque, orçamentos e encomendas" `
-                --win-menu --win-menu-group StockFlow --win-shortcut `
+                --win-menu --win-menu-group StockFlow --win-shortcut --win-shortcut-prompt --win-dir-chooser `
+                --resource-dir (Join-Path $backend "desktop\instalador") `
                 --win-upgrade-uuid "5f3c2a7e-1b4d-4c8e-9a6f-0d2e7b9c4a11" --icon $icone --dest $saida
         }
         $instalador = Join-Path $Destino "StockFlow-Setup-$Versao.exe"
@@ -134,7 +138,7 @@ try {
     Write-Host "Pronto (versão $Versao):" -ForegroundColor Green
     if ($instalador) { Write-Host "  $instalador" }
     Write-Host "  $zipPortatil"
-    Write-Host "Os dados de quem usa ficam em %USERPROFILE%\stockflow, fora da pasta do programa."
+    Write-Host "Os dados (banco, imagens, e-mail e logs) ficam na subpasta dados da pasta onde o StockFlow for instalado ou extraído."
 } catch {
     Write-Host ""
     Write-Host "ERRO: $_" -ForegroundColor Red
