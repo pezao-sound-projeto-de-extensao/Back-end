@@ -157,6 +157,17 @@ class UsuarioRepositoryTest {
         }
 
         @Test
+        @DisplayName("Deve encontrar o usuário ignorando maiúsculas no email (login)")
+        void findByEmailCompletoDeveIgnorarCase() {
+            criarUsuario("teste@email.com", "hash");
+
+            Optional<Usuario> resultado = usuarioRepository.findByEmailCompleto("Teste@Email.COM");
+
+            assertTrue(resultado.isPresent());
+            assertEquals("teste@email.com", resultado.get().getEmail());
+        }
+
+        @Test
         @DisplayName("Deve retornar vazio quando email não existe")
         void findByEmailCompletoDeveRetornarVazioQuandoEmailNaoExiste() {
             Optional<Usuario> resultado = usuarioRepository.findByEmailCompleto("naoexiste@email.com");
