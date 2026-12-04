@@ -109,7 +109,7 @@ try {
     # Fica o G1: com o SerialGC a foto de 48 MP não cabe nos 256 MB.
     $memoria = "-Xmx256m -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k"
     Executar "jpackage (pasta portátil)" {
-        jpackage --type app-image --name StockFlow --app-version $Versao --vendor "Pezao Sound" `
+        jpackage --type app-image --name StockFlow --app-version $Versao --vendor "Grupo 10-2CCOA-2026" `
             --input $entrada --main-jar app.jar --java-options $memoria --icon $icone --dest $saida `
             --java-options '-Dstockflow.pasta=$ROOTDIR/dados'
     }
@@ -124,7 +124,7 @@ try {
     try {
         Executar "jpackage (instalador)" {
             jpackage --type exe --app-image (Join-Path $saida "StockFlow") --name StockFlow --app-version $Versao `
-                --vendor "Pezao Sound" --description "StockFlow - estoque, orçamentos e encomendas" `
+                --vendor "Grupo 10-2CCOA-2026" --description "StockFlow - estoque, orçamentos e encomendas" `
                 --win-menu --win-menu-group StockFlow --win-shortcut --win-shortcut-prompt --win-dir-chooser `
                 --resource-dir $env:STOCKFLOW_INSTALADOR `
                 --win-upgrade-uuid "5f3c2a7e-1b4d-4c8e-9a6f-0d2e7b9c4a11" --icon $icone --dest $saida
