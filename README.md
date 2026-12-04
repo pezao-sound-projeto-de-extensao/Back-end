@@ -17,8 +17,8 @@ Quem usa não precisa de internet nem de Java: a JVM vai junto.
 
 - **Dados:** a subpasta `dados\` da pasta de instalação guarda `dados.db` (SQLite), `arquivos\` (imagens e
   notas), `email.properties` e `logs\`. É a mesma para todos os usuários do Windows (o instalador libera
-  escrita nela), então todos veem o mesmo estoque. Desinstalar não apaga. Backup = copiar essa pasta com
-  o sistema fechado.
+  escrita nela), então todos veem o mesmo estoque. Ao desinstalar, o StockFlow pergunta se mantém ou
+  apaga essa pasta; atualizar nunca apaga. Backup = copiar essa pasta com o sistema fechado.
 - **Primeiro acesso:** `admin@stockflow.local` / `stockflow`. O banco começa vazio, só com as
   permissões e o cargo Administrador.
 - **Uso:** o sistema abre no Edge em modo janela. O ícone na bandeja tem *Abrir StockFlow*,

@@ -68,6 +68,11 @@ public final class StockFlowDesktop {
     }
 
     public static void main(String[] args) throws IOException {
+        if (List.of(args).contains(Desinstalacao.ARGUMENTO)) {
+            Desinstalacao.perguntarSeApagaDados();
+            return;
+        }
+
         // Antes do Spring Data JPA: o SQLite cria o dados.db, mas não a pasta.
         Files.createDirectories(PASTA);
 
