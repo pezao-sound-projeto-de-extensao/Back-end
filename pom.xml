@@ -197,6 +197,7 @@
                     <exclude>**/entities/**</exclude>
                     <exclude>**/exception/**</exclude>
                     <exclude>**/BackendApplication.class</exclude>
+                    <exclude>**/desktop/**</exclude>
                 </excludes>
             </configuration>
             <executions>
@@ -256,6 +257,21 @@
 
     <profile>
         <id>prod</id>
+    </profile>
+
+    <!-- Executável Windows (desktop/empacotar.ps1): SQLite no lugar do MySQL e entrada pela bandeja do sistema -->
+    <profile>
+        <id>desktop</id>
+        <dependencies>
+            <dependency>
+                <groupId>org.xerial</groupId>
+                <artifactId>sqlite-jdbc</artifactId>
+            </dependency>
+            <dependency>
+                <groupId>org.hibernate.orm</groupId>
+                <artifactId>hibernate-community-dialects</artifactId>
+            </dependency>
+        </dependencies>
     </profile>
 </profiles>
 </project>

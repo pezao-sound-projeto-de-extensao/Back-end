@@ -36,3 +36,6 @@ build/
 
 ### Uploads ###
 uploads/
+
+### Build do React copiado pelo desktop/empacotar.ps1 ###
+src/main/resources/static/
