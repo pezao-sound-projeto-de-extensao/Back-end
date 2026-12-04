@@ -147,6 +147,13 @@
         <artifactId>webp-imageio</artifactId>
         <version>0.10.0</version>
     </dependency>
+    <!-- Executável: anuncia stockflow.local na rede (mDNS). Fora do profile desktop porque o pacote desktop
+         compila em todo build. -->
+    <dependency>
+        <groupId>org.jmdns</groupId>
+        <artifactId>jmdns</artifactId>
+        <version>3.6.5</version>
+    </dependency>
     <dependency>
         <groupId>org.junit.jupiter</groupId>
         <artifactId>junit-jupiter</artifactId>

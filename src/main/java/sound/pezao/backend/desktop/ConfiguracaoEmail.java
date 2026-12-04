@@ -152,7 +152,7 @@ final class ConfiguracaoEmail {
         return pane.getValue() instanceof Integer opcao ? opcao : JOptionPane.CLOSED_OPTION;
     }
 
-    private static void avisar(String mensagem, int tipo) {
+    static void avisar(String mensagem, int tipo) {
         JOptionPane pane = new JOptionPane(mensagem, tipo);
         JDialog dialogo = pane.createDialog("StockFlow");
         dialogo.setAlwaysOnTop(true);

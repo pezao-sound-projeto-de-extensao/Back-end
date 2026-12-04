@@ -8,14 +8,17 @@ topo do arquivo.
 
 O resultado aparece ao lado do `.cmd`. A versão sai da data e da hora (`1.AA.DDDHH`), para cada geração
 atualizar a anterior:
-- `StockFlow-Setup-<versao>.exe`: instalador. Instala em Program Files e cria atalhos no menu Iniciar e
-  na área de trabalho. Rodar uma versão nova por cima atualiza e mantém os dados.
+- `StockFlow-Setup-<versao>.exe`: instalador em português (pede administrador). Pergunta a pasta de instalação
+  (padrão: Program Files) e se cria os atalhos na área de trabalho e no menu Iniciar; na tela final,
+  *Iniciar o StockFlow* já vem marcado. Rodar uma versão nova por cima atualiza e mantém os dados.
 - `StockFlow-<versao>-portatil.zip`: a mesma coisa sem instalar. Basta extrair e abrir `StockFlow.exe`.
 
 Quem usa não precisa de internet nem de Java: a JVM vai junto.
 
-- **Dados:** `%USERPROFILE%\stockflow\` guarda `dados.db` (SQLite), `arquivos\` (imagens e notas),
-  `email.properties` e `logs\`. Backup = copiar essa pasta com o sistema fechado.
+- **Dados:** a subpasta `dados\` da pasta de instalação guarda `dados.db` (SQLite), `arquivos\` (imagens e
+  notas), `email.properties` e `logs\`. É a mesma para todos os usuários do Windows (o instalador libera
+  escrita nela), então todos veem o mesmo estoque. Desinstalar não apaga. Backup = copiar essa pasta com
+  o sistema fechado.
 - **Primeiro acesso:** `admin@stockflow.local` / `stockflow`. O banco começa vazio, só com as
   permissões e o cargo Administrador.
 - **Uso:** o sistema abre no Edge em modo janela. O ícone na bandeja tem *Abrir StockFlow*,
@@ -23,8 +26,13 @@ Quem usa não precisa de internet nem de Java: a JVM vai junto.
 - **E-mail remetente** (recuperação de senha): *Configurar e-mail...* pede servidor SMTP, porta, usuário,
   senha e remetente, testa a conexão e reinicia o sistema. No Gmail, use uma
   [senha de app](https://myaccount.google.com/apppasswords).
-- **Porta:** 8080, só em `127.0.0.1`. Se estiver ocupada, adicione
-  `java-options=-Dserver.port=9090` em `dist\StockFlow\app\StockFlow.cfg`.
+- **Celular:** no mesmo Wi-Fi, abra `http://stockflow.local:8081` (o StockFlow anuncia esse nome na rede
+  por mDNS; Windows 10/11, iPhone e Android recente reconhecem). Se não abrir, use o IP que aparece em
+  *Acessar pelo celular...* no ícone da bandeja (ex.: `http://192.168.0.10:8081`). O instalador libera o `StockFlow.exe` no Firewall do Windows
+  só para a rede local; na versão portátil, aceite o aviso do firewall na primeira vez. Troque a senha
+  do admin padrão, pois agora a rede enxerga a tela de login.
+- **Porta:** 8081. Se estiver ocupada, adicione `java-options=-Dserver.port=9090` em
+  `app\StockFlow.cfg` na pasta de instalação.
 
 Por trás: profile Maven `desktop` (SQLite e entrada `StockFlowDesktop`) e profiles Spring `cliente,desktop`
 (`application-desktop.properties`). O build normal e o Docker não mudam.
