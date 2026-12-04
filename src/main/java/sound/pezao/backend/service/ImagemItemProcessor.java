@@ -6,7 +6,9 @@ import org.springframework.stereotype.Component;
 import sound.pezao.backend.exception.ArquivoInvalidoException;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -75,13 +77,27 @@ public class ImagemItemProcessor {
         }
     }
 
+    /**
+     * Lê pulando pixels (subsampling), com no mínimo o dobro do lado da versão full: uma foto de 48 MP
+     * já sai da leitura com ~2000 px (~9 MB na memória em vez de ~150 MB). Até 1800 px lê inteira.
+     */
     static BufferedImage ler(byte[] conteudo) {
-        try {
-            BufferedImage imagem = ImageIO.read(new ByteArrayInputStream(conteudo));
-            if (imagem == null) {
+        try (ImageInputStream entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(conteudo))) {
+            Iterator<ImageReader> leitores = ImageIO.getImageReaders(entrada);
+            if (!leitores.hasNext()) {
                 throw new IllegalArgumentException("Formato de imagem não suportado.");
             }
-            return imagem;
+            ImageReader leitor = leitores.next();
+            try {
+                leitor.setInput(entrada, true, true);
+                int maiorLado = Math.max(leitor.getWidth(0), leitor.getHeight(0));
+                int passo = Math.max(1, maiorLado / (2 * LADO_MAXIMO_FULL));
+                ImageReadParam parametros = leitor.getDefaultReadParam();
+                parametros.setSourceSubsampling(passo, passo, 0, 0);
+                return leitor.read(0, parametros);
+            } finally {
+                leitor.dispose();
+            }
         } catch (IOException e) {
             throw new IllegalArgumentException("Imagem inválida.", e);
         }
