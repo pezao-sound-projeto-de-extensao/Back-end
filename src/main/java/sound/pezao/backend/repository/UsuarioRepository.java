@@ -39,7 +39,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     boolean existsByEmailIgnoreCaseAndIdNot(String email, int id);
 
-    @Query("select u from Usuario u join fetch u.cargo c join fetch c.permissoes where u.email = :email")
+    // lower(): no MySQL a collation já ignora maiúsculas, no SQLite (executável) não
+    @Query("select u from Usuario u join fetch u.cargo c join fetch c.permissoes where lower(u.email) = lower(:email)")
     Optional<Usuario> findByEmailCompleto(String email);
 
     Optional<Usuario> findByEmailIgnoreCase(String email);
