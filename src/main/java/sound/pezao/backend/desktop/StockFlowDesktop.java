@@ -17,6 +17,9 @@ import java.awt.SystemTray;
 import java.awt.Toolkit;
 import java.awt.TrayIcon;
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -31,10 +34,14 @@ import java.util.List;
 /** Entrada do executável Windows: sobe o backend com o front embutido e fica na bandeja do sistema. */
 public final class StockFlowDesktop {
 
-    static final Path PASTA = Path.of(System.getProperty("user.home"), "stockflow");
+    // Instalado: <pasta escolhida no instalador>\dados, a mesma para todos os usuários do Windows
+    // (o StockFlow.cfg passa -Dstockflow.pasta=$ROOTDIR/dados). Rodando o jar direto: %USERPROFILE%\stockflow.
+    static final Path PASTA = Path.of(System.getProperty("stockflow.pasta",
+            System.getProperty("user.home") + "/stockflow"));
 
     private static final Logger log = LoggerFactory.getLogger(StockFlowDesktop.class);
-    private static final String ENDERECO = "http://localhost:" + Integer.getInteger("server.port", 8080);
+    private static final int PORTA = Integer.getInteger("server.port", 8080);
+    private static final String ENDERECO = "http://localhost:" + PORTA;
 
     // Edge vem em todo Windows 10/11; --app abre só a página, sem abas nem barra de endereço.
     private static final List<String[]> NAVEGADORES = List.of(
@@ -134,6 +141,7 @@ public final class StockFlowDesktop {
         }
         PopupMenu menu = new PopupMenu();
         adicionar(menu, "Abrir StockFlow", StockFlowDesktop::abrirNavegador);
+        adicionar(menu, "Acessar pelo celular...", StockFlowDesktop::mostrarEnderecoNaRede);
         adicionar(menu, "Configurar e-mail...", () -> ConfiguracaoEmail.editar(StockFlowDesktop::reiniciar));
         menu.addSeparator();
         adicionar(menu, "Sair", StockFlowDesktop::sair);
@@ -173,6 +181,37 @@ public final class StockFlowDesktop {
             Desktop.getDesktop().browse(URI.create(ENDERECO));
         } catch (Exception e) {
             log.warn("Não foi possível abrir o navegador; acesse {} manualmente.", ENDERECO, e);
+        }
+    }
+
+    private static void mostrarEnderecoNaRede() {
+        List<String> enderecos = enderecosNaRede();
+        ConfiguracaoEmail.avisar(enderecos.isEmpty()
+                ? "Este computador não está conectado a nenhuma rede local."
+                : "No celular, conectado ao mesmo Wi-Fi deste computador, abra:\n\n" + String.join("\n", enderecos),
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /** IPv4 da rede local (192.168.x.x, 10.x.x.x...) de cada placa ligada: Wi-Fi, cabo. */
+    static List<String> enderecosNaRede() {
+        try {
+            return NetworkInterface.networkInterfaces()
+                    .filter(StockFlowDesktop::ligada)
+                    .flatMap(NetworkInterface::inetAddresses)
+                    .filter(ip -> ip instanceof Inet4Address && ip.isSiteLocalAddress())
+                    .map(ip -> "http://" + ip.getHostAddress() + ":" + PORTA)
+                    .toList();
+        } catch (SocketException e) {
+            log.warn("Não foi possível listar as placas de rede.", e);
+            return List.of();
+        }
+    }
+
+    private static boolean ligada(NetworkInterface placa) {
+        try {
+            return placa.isUp() && !placa.isLoopback() && !placa.isVirtual();
+        } catch (SocketException e) {
+            return false;
         }
     }
 
