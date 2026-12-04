@@ -262,6 +262,9 @@
     <!-- Executável Windows (desktop/empacotar.ps1): SQLite no lugar do MySQL e entrada pela bandeja do sistema -->
     <profile>
         <id>desktop</id>
+        <properties>
+            <start-class>sound.pezao.backend.desktop.StockFlowDesktop</start-class>
+        </properties>
         <dependencies>
             <dependency>
                 <groupId>org.xerial</groupId>
