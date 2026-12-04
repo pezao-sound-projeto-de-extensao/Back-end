@@ -111,6 +111,13 @@
 
     <UIRef Id="JpUI"/>
 
+    <!-- StockFlow: logo no lugar do ícone vermelho padrão do WiX. O jpackage só leva ao WiX os arquivos que
+         conhece, então o gerador informa a pasta desta resource-dir em STOCKFLOW_INSTALADOR. -->
+    <?ifdef env.STOCKFLOW_INSTALADOR ?>
+    <WixVariable Id="WixUIBannerBmp" Value="$(env.STOCKFLOW_INSTALADOR)\banner.bmp"/>
+    <WixVariable Id="WixUIDialogBmp" Value="$(env.STOCKFLOW_INSTALADOR)\dialogo.bmp"/>
+    <?endif?>
+
     <!-- StockFlow: banco, imagens, e-mail e logs. Permanent: desinstalar ou atualizar não apaga os dados. -->
     <PropertyRef Id="WIX_ACCOUNT_USERS"/>
     <DirectoryRef Id="INSTALLDIR">
