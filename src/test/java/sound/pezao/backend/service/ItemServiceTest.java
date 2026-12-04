@@ -32,6 +32,7 @@ import sound.pezao.backend.repository.ArquivoRepository;
 import sound.pezao.backend.repository.CategoriaRepository;
 import sound.pezao.backend.repository.ItemRepository;
 import sound.pezao.backend.repository.UnidadeRepository;
+import sound.pezao.backend.mensageria.imagem.FilaDeImagens;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -78,7 +79,7 @@ class ItemServiceTest {
     private ArquivoRepository arquivoRepository;
 
     @Mock
-    private ImagemItemProcessor imagemProcessor;
+    private FilaDeImagens filaDeImagens;
 
     @InjectMocks
     private ItemService service;
@@ -516,7 +517,7 @@ class ItemServiceTest {
         assertEquals("foto", arq.getNome());
         assertNull(arq.getMimeType());
         assertFalse(arq.getUri().contains("."));
-        verify(imagemProcessor).enfileirar(eq(arq.getUri()), any(byte[].class), eq(List.of()));
+        verify(filaDeImagens).enfileirar(eq(arq.getUri()), any(byte[].class), eq(List.of()));
         verify(armazenamento, never()).deletar(any(String.class));
     }
 
@@ -544,7 +545,7 @@ class ItemServiceTest {
 
         service.uploadImagem(1, png());
 
-        verify(imagemProcessor).enfileirar(
+        verify(filaDeImagens).enfileirar(
                 eq(imagemAntiga.getUri()),
                 any(byte[].class),
                 eq(List.of("images/icon/uuid-antiga.webp", "images/full/uuid-antiga.webp"))

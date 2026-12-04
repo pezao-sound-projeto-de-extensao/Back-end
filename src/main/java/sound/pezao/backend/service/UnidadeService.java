@@ -1,5 +1,9 @@
 package sound.pezao.backend.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import sound.pezao.backend.config.CacheConfig;
+
 import java.util.List;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,11 +25,13 @@ public class UnidadeService {
         this.repository = repository;
     }
 
+    @Cacheable(CacheConfig.UNIDADES)
     public List<UnidadeResponse> findAll() {
         return UnidadeMapper.toResponse(repository.findAll());
     }
 
     @PreAuthorize("hasAuthority('CADASTRAR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.UNIDADES, allEntries = true)
     public UnidadeResponse create(UnidadeRequest request) {
         if (repository.existsByNomeIgnoreCase((request.nome()))) {
             throw new EntityNomeJaExisteException("Unidade", request.nome());
@@ -35,6 +41,7 @@ public class UnidadeService {
     }
 
     @PreAuthorize("hasAuthority('EDITAR_ITENS')")
+    @CacheEvict(cacheNames = {CacheConfig.UNIDADES, CacheConfig.DASHBOARD}, allEntries = true)
     public UnidadeResponse update(Integer id, UnidadeRequest request) {
         Unidade unidade = repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Unidade", id));
@@ -49,6 +56,7 @@ public class UnidadeService {
     }
 
     @PreAuthorize("hasAuthority('EXCLUIR_ITENS')")
+    @CacheEvict(cacheNames = CacheConfig.UNIDADES, allEntries = true)
     public void delete(Integer id) {
         if (!repository.existsById(id)) {
             throw new EntityNotFoundException("Unidade", id);
