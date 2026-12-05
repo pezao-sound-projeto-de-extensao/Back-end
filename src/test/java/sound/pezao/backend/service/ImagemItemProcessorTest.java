@@ -3,15 +3,13 @@ package sound.pezao.backend.service;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageBuilder;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import sound.pezao.backend.exception.ArquivoInvalidoException;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,16 +26,12 @@ class ImagemItemProcessorTest {
     @DisplayName("Deve gerar icon (120px) e full (900px), ambos WebP, e apagar a antiga")
     void deveGerarVersoesWebp() throws Exception {
         ArmazenamentoArquivoService armazenamento = mock(ArmazenamentoArquivoService.class);
-        ImagemItemProcessor processor = new ImagemItemProcessor(mock(RabbitTemplate.class), armazenamento);
+        ImagemItemProcessor processor = new ImagemItemProcessor(armazenamento);
 
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(1000, 500, BufferedImage.TYPE_INT_RGB), "png", png);
-        Message mensagem = MessageBuilder.withBody(png.toByteArray())
-                .setHeader("id", "abc")
-                .setHeader("chavesAnteriores", "imagens/velha.jpg")
-                .build();
 
-        processor.processar(mensagem);
+        processor.processar("abc", png.toByteArray(), List.of("imagens/velha.jpg"));
 
         ArgumentCaptor<byte[]> icon = ArgumentCaptor.forClass(byte[].class);
         ArgumentCaptor<byte[]> full = ArgumentCaptor.forClass(byte[].class);
@@ -54,9 +48,43 @@ class ImagemItemProcessorTest {
     }
 
     @Test
+    @DisplayName("Deve ler foto grande já reduzida, sem abrir os 32 MP na memória, e gerar o mesmo full")
+    void deveLerFotoGrandeReduzida() throws Exception {
+        // 1 bit por pixel só para montar o PNG de entrada sem gastar 128 MB no próprio teste
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(8000, 4000, BufferedImage.TYPE_BYTE_BINARY), "png", png);
+        byte[] foto = png.toByteArray();
+
+        BufferedImage lida = ImagemItemProcessor.ler(foto);
+        assertEquals(2000, lida.getWidth());
+        assertEquals(1000, lida.getHeight());
+
+        ArmazenamentoArquivoService armazenamento = mock(ArmazenamentoArquivoService.class);
+        new ImagemItemProcessor(armazenamento).processar("grande", foto, List.of());
+        ArgumentCaptor<byte[]> full = ArgumentCaptor.forClass(byte[].class);
+        verify(armazenamento).salvar(full.capture(), eq("images/full/grande.webp"), eq("image/webp"));
+        BufferedImage fullLido = ImageIO.read(new ByteArrayInputStream(full.getValue()));
+        assertEquals(900, fullLido.getWidth());
+        assertEquals(450, fullLido.getHeight());
+    }
+
+    @Test
+    @DisplayName("Deve ler imagem pequena inteira")
+    void deveLerImagemPequenaInteira() throws Exception {
+        BufferedImage lida = ImagemItemProcessor.ler(pngDe(1800, 1200));
+        assertEquals(1800, lida.getWidth());
+        assertEquals(1200, lida.getHeight());
+    }
+
+    @Test
+    @DisplayName("Deve recusar conteúdo que não é imagem na leitura")
+    void deveRecusarConteudoQueNaoEImagem() {
+        assertThrows(IllegalArgumentException.class, () -> ImagemItemProcessor.ler("não sou imagem".getBytes()));
+    }
+
+    @Test
     @DisplayName("Deve recusar imagem acima de 50 megapixels sem decodificá-la")
     void deveRecusarImagemGigante() throws Exception {
-        // 1 bit por pixel: 64MP ocupam ~8MB em memória e poucos KB em PNG
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(8000, 8000, BufferedImage.TYPE_BYTE_BINARY), "png", png);
 
