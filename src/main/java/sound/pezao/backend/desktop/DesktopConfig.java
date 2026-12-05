@@ -14,14 +14,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import sound.pezao.backend.entities.Cargo;
+import sound.pezao.backend.entities.Categoria;
 import sound.pezao.backend.entities.Permissao;
+import sound.pezao.backend.entities.Unidade;
 import sound.pezao.backend.entities.Usuario;
 import sound.pezao.backend.repository.CargoRepository;
+import sound.pezao.backend.repository.CategoriaRepository;
 import sound.pezao.backend.repository.PermissaoRepository;
+import sound.pezao.backend.repository.UnidadeRepository;
 import sound.pezao.backend.repository.UsuarioRepository;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Configuration
@@ -44,6 +49,57 @@ public class DesktopConfig implements WebMvcConfigurer {
         PERMISSOES.put("GERENCIAR_ENCOMENDAS", "Permite gerenciar encomendas");
     }
 
+    // O formulário de produto exige unidade e categoria, mas o front não tem tela para criá-las. As do init.sql
+    // (acentuadas) e mais as de uma loja de som, alarme e acessórios automotivos.
+    static final Map<String, String> UNIDADES = new LinkedHashMap<>();
+
+    static {
+        UNIDADES.put("Unidade", "UN");
+        UNIDADES.put("Par", "PR");
+        UNIDADES.put("Metro", "M");
+        UNIDADES.put("Peça", "PC");
+        UNIDADES.put("Jogo", "JG");
+        UNIDADES.put("Kit", "KIT");
+        UNIDADES.put("Conjunto", "CJ");
+        UNIDADES.put("Caixa", "CX");
+        UNIDADES.put("Pacote", "PCT");
+        UNIDADES.put("Rolo", "RL");
+        UNIDADES.put("Centímetro", "CM");
+        UNIDADES.put("Metro quadrado", "M2");
+        UNIDADES.put("Litro", "L");
+        UNIDADES.put("Mililitro", "ML");
+        UNIDADES.put("Quilograma", "KG");
+        UNIDADES.put("Grama", "G");
+    }
+
+    static final List<String> CATEGORIAS = List.of(
+            "Som Automotivo",
+            "Alto-falantes e Woofers",
+            "Subwoofers e Caixas Acústicas",
+            "Amplificadores e Módulos",
+            "Centrais Multimídia e Rádios",
+            "Processadores e Crossovers",
+            "Tweeters e Drivers",
+            "Antenas",
+            "Alarmes Automotivos",
+            "Travas Elétricas",
+            "Vidros Elétricos",
+            "Rastreadores e Bloqueadores",
+            "Câmeras e Sensores de Estacionamento",
+            "Baterias",
+            "Cabos e Conectores",
+            "Fusíveis e Porta-fusíveis",
+            "Chicotes, Molduras e Adaptadores",
+            "Iluminação",
+            "Lâmpadas e LEDs",
+            "Películas e Insulfilm",
+            "Materiais de Capa",
+            "Acessórios Elétricos",
+            "Acessórios Internos",
+            "Acessórios Externos",
+            "Materiais de Instalação",
+            "Outros");
+
     /** O SecurityConfig exige login em tudo; as telas e arquivos do React (fora de /api) ficam livres. */
     @Bean
     @Order(0)
@@ -65,9 +121,10 @@ public class DesktopConfig implements WebMvcConfigurer {
         registry.addViewController("/{rota:(?!api$)[^.]+}/{sub:[^.]+}").setViewName("forward:/index.html");
     }
 
-    /** Banco limpo: só permissões, o cargo Administrador e um admin para o primeiro acesso. */
+    /** Banco limpo: permissões, unidades, categorias, o cargo Administrador e um admin para o primeiro acesso. */
     @Bean
     ApplicationRunner dadosIniciais(UsuarioRepository usuarios, CargoRepository cargos, PermissaoRepository permissoes,
+                                    UnidadeRepository unidades, CategoriaRepository categorias,
                                     PasswordEncoder encoder, TransactionTemplate transacao,
                                     @Value("${app.desktop.admin.email}") String email,
                                     @Value("${app.desktop.admin.senha}") String senha) {
@@ -77,6 +134,14 @@ public class DesktopConfig implements WebMvcConfigurer {
                     permissoes.save(new Permissao(null, nome, descricao));
                 }
             });
+
+            // Só com a tabela vazia: o que o cliente apagar não volta a cada início.
+            if (unidades.count() == 0) {
+                UNIDADES.forEach((nome, abreviacao) -> unidades.save(new Unidade(null, nome, abreviacao)));
+            }
+            if (categorias.count() == 0) {
+                CATEGORIAS.forEach(nome -> categorias.save(new Categoria(null, nome, null)));
+            }
 
             if (usuarios.count() > 0) {
                 return;
