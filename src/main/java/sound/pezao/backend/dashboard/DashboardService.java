@@ -1,5 +1,8 @@
 package sound.pezao.backend.dashboard;
 
+import org.springframework.cache.annotation.Cacheable;
+import sound.pezao.backend.config.CacheConfig;
+
 import org.springframework.stereotype.Service;
 import sound.pezao.backend.dashboard.dto.DashboardKpisResponse;
 import sound.pezao.backend.dashboard.dto.DashboardResponse;
@@ -21,6 +24,7 @@ public class DashboardService {
         this.itemService = itemService;
     }
 
+    @Cacheable(CacheConfig.DASHBOARD)
     public DashboardResponse carregar() {
         DashboardKpisResponse kpis = montarKpis(itemRepository.buscarKpis());
         List<ItemResponse> itensAtencao = itemService.montarRespostas(itemRepository.buscarItensParaAtencao());
@@ -41,7 +45,6 @@ public class DashboardService {
         );
     }
 
-    // As agregações vêm nulas quando não há nenhum item cadastrado.
     private long valor(Long total) {
         return total != null ? total : 0L;
     }

@@ -2,18 +2,13 @@ package sound.pezao.backend.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageBuilder;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.QueueBuilder;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 import sound.pezao.backend.exception.ArquivoInvalidoException;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -29,35 +24,15 @@ public class ImagemItemProcessor {
 
     private static final Logger log = LoggerFactory.getLogger("eventos");
 
-    static final String FILA = "imagens.processar";
-    static final String FILA_DLQ = FILA + ".dlq";
     static final List<String> TIPOS = List.of("icon", "full");
     static final int LADO_MAXIMO_ICON = 120;
     static final int LADO_MAXIMO_FULL = 900;
     static final long PIXELS_MAXIMO = 50_000_000L;
 
-    private final RabbitTemplate rabbitTemplate;
     private final ArmazenamentoArquivoService armazenamento;
 
-    public ImagemItemProcessor(
-            RabbitTemplate rabbitTemplate,
-            ArmazenamentoArquivoService armazenamento
-    ) {
-        this.rabbitTemplate = rabbitTemplate;
+    public ImagemItemProcessor(ArmazenamentoArquivoService armazenamento) {
         this.armazenamento = armazenamento;
-    }
-
-    @Bean
-    static Queue filaImagens() {
-        return QueueBuilder.durable(FILA)
-                .deadLetterExchange("")
-                .deadLetterRoutingKey(FILA_DLQ)
-                .build();
-    }
-
-    @Bean
-    static Queue filaImagensDlq() {
-        return new Queue(FILA_DLQ);
     }
 
     public static String chave(String id, String tipo) {
@@ -67,28 +42,15 @@ public class ImagemItemProcessor {
         return "images/" + tipo + "/" + id + ".webp";
     }
 
-    public void enfileirar(String id, byte[] conteudo, List<String> chavesAnteriores) {
-        Message mensagem = MessageBuilder.withBody(conteudo)
-                .setHeader("id", id)
-                .setHeader("chavesAnteriores", String.join(",", chavesAnteriores))
-                .build();
-        rabbitTemplate.send(FILA, mensagem);
-    }
-
-    @RabbitListener(queues = FILA)
-    void processar(Message mensagem) {
-        String id = mensagem.getMessageProperties().getHeader("id");
-        String chavesAnteriores = mensagem.getMessageProperties().getHeader("chavesAnteriores");
-
-        BufferedImage original = ler(mensagem.getBody());
+    public void processar(String id, byte[] conteudo, List<String> chavesAnteriores) {
+        BufferedImage original = ler(conteudo);
         armazenamento.salvar(webp(redimensionar(original, LADO_MAXIMO_ICON)), chave(id, "icon"), "image/webp");
         armazenamento.salvar(webp(redimensionar(original, LADO_MAXIMO_FULL)), chave(id, "full"), "image/webp");
 
-        assert chavesAnteriores != null;
-        for (String chave : chavesAnteriores.split(",")) {
+        for (String chave : chavesAnteriores) {
             armazenamento.deletar(chave);
         }
-        log.info("imagem_processada id={} bytes_original={}", id, mensagem.getBody().length);
+        log.info("imagem_processada id={} bytes_original={}", id, conteudo.length);
     }
 
     public static boolean isImagem(byte[] conteudo) {
@@ -115,13 +77,27 @@ public class ImagemItemProcessor {
         }
     }
 
+    /**
+     * Lê pulando pixels (subsampling), com no mínimo o dobro do lado da versão full: uma foto de 48 MP
+     * já sai da leitura com ~2000 px (~9 MB na memória em vez de ~150 MB). Até 1800 px lê inteira.
+     */
     static BufferedImage ler(byte[] conteudo) {
-        try {
-            BufferedImage imagem = ImageIO.read(new ByteArrayInputStream(conteudo));
-            if (imagem == null) {
+        try (ImageInputStream entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(conteudo))) {
+            Iterator<ImageReader> leitores = ImageIO.getImageReaders(entrada);
+            if (!leitores.hasNext()) {
                 throw new IllegalArgumentException("Formato de imagem não suportado.");
             }
-            return imagem;
+            ImageReader leitor = leitores.next();
+            try {
+                leitor.setInput(entrada, true, true);
+                int maiorLado = Math.max(leitor.getWidth(0), leitor.getHeight(0));
+                int passo = Math.max(1, maiorLado / (2 * LADO_MAXIMO_FULL));
+                ImageReadParam parametros = leitor.getDefaultReadParam();
+                parametros.setSourceSubsampling(passo, passo, 0, 0);
+                return leitor.read(0, parametros);
+            } finally {
+                leitor.dispose();
+            }
         } catch (IOException e) {
             throw new IllegalArgumentException("Imagem inválida.", e);
         }

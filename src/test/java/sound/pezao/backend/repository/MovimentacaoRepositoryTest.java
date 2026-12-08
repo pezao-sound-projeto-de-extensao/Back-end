@@ -7,9 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import sound.pezao.backend.entities.Cargo;
 import sound.pezao.backend.entities.Categoria;
 import sound.pezao.backend.entities.Item;
@@ -22,6 +24,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
@@ -214,6 +217,64 @@ class MovimentacaoRepositoryTest {
             assertEquals(2, primeira.getTotalPages());
             assertEquals(2, primeira.getContent().size());
             assertEquals(LocalDate.of(2026, 9, 3), primeira.getContent().get(0).getData());
+        }
+    }
+
+    @Nested
+    @DisplayName("Ordenação por produtos mais movimentados")
+    class MaisMovimentadosTest {
+
+        @Test
+        @DisplayName("Deve trazer primeiro o produto com mais movimentações, mais recente antes")
+        void deveOrdenarPorMaisMovimentados() {
+            persistirMovimentacao(bateria, operador, TipoMovimentacao.SAIDA, 1, LocalDate.of(2026, 9, 30));
+            persistirMovimentacao(amplificador, operador, TipoMovimentacao.ENTRADA, 1, LocalDate.of(2026, 9, 1));
+            persistirMovimentacao(amplificador, operador, TipoMovimentacao.SAIDA, 1, LocalDate.of(2026, 9, 2));
+
+            List<Movimentacao> resultado = movimentacaoRepository.findWithFilters(
+                    null, null, null, null, null, null,
+                    PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "maisMovimentados"))).getContent();
+
+            assertEquals(List.of(amplificador.getId(), amplificador.getId(), bateria.getId()),
+                    resultado.stream().map(m -> m.getItem().getId()).toList());
+            assertEquals(LocalDate.of(2026, 9, 2), resultado.get(0).getData());
+        }
+
+        @Test
+        @DisplayName("Deve contar só as movimentações que passam pelos filtros")
+        void deveContarDentroDosFiltros() {
+            persistirMovimentacao(bateria, operador, TipoMovimentacao.SAIDA, 1, LocalDate.of(2026, 9, 1));
+            persistirMovimentacao(bateria, operador, TipoMovimentacao.SAIDA, 1, LocalDate.of(2026, 9, 2));
+            persistirMovimentacao(amplificador, operador, TipoMovimentacao.ENTRADA, 1, LocalDate.of(2026, 9, 3));
+            persistirMovimentacao(amplificador, operador, TipoMovimentacao.ENTRADA, 1, LocalDate.of(2026, 9, 4));
+            persistirMovimentacao(amplificador, operador, TipoMovimentacao.ENTRADA, 1, LocalDate.of(2026, 9, 5));
+
+            Page<Movimentacao> saidas = movimentacaoRepository.findWithFilters(
+                    null, TipoMovimentacao.SAIDA, null, null, null, null,
+                    PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "maisMovimentados")));
+
+            assertEquals(2, saidas.getTotalElements());
+            assertEquals(bateria.getId(), saidas.getContent().get(0).getItem().getId());
+        }
+
+        @Test
+        @DisplayName("Deve respeitar ordenação por atributo comum, inclusive aninhado")
+        void deveOrdenarPorAtributo() {
+            persistirMovimentacao(amplificador, operador, TipoMovimentacao.ENTRADA, 1, LocalDate.of(2026, 9, 1));
+            persistirMovimentacao(bateria, operador, TipoMovimentacao.SAIDA, 1, LocalDate.of(2026, 9, 2));
+
+            List<Movimentacao> resultado = movimentacaoRepository.findWithFilters(
+                    null, null, null, null, null, null,
+                    PageRequest.of(0, 20, Sort.by("item.nome"))).getContent();
+
+            assertEquals(bateria.getId(), resultado.get(0).getItem().getId());
+        }
+
+        @Test
+        @DisplayName("Deve rejeitar ordenação por campo inexistente")
+        void deveRejeitarCampoInexistente() {
+            assertThrows(PropertyReferenceException.class, () -> movimentacaoRepository.findWithFilters(
+                    null, null, null, null, null, null, PageRequest.of(0, 20, Sort.by("naoExiste"))));
         }
     }
 }

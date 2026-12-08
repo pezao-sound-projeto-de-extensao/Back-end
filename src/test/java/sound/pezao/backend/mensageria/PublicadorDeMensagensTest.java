@@ -24,7 +24,7 @@ class PublicadorDeMensagensTest {
     private RabbitTemplate rabbitTemplate;
 
     @InjectMocks
-    private PublicadorDeMensagens publicador;
+    private RabbitPublicadorDeMensagens publicador;
 
     private final EmailMensagem mensagem = new EmailMensagem("ana@email.com", "Assunto", "Corpo");
 

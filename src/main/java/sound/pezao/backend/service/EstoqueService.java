@@ -1,5 +1,8 @@
 package sound.pezao.backend.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import sound.pezao.backend.config.CacheConfig;
+
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 import org.slf4j.Logger;
@@ -21,10 +24,8 @@ public class EstoqueService {
         this.itemRepository = itemRepository;
     }
 
-    /**
-     * Aplica a movimentação no estoque do item e devolve o saldo anterior.
-     */
     @WithSpan
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public int aplicarMovimentacao(Item item, TipoMovimentacao tipo, Integer quantidade) {
         validarQuantidade(quantidade);
 
@@ -53,10 +54,7 @@ public class EstoqueService {
         return estoqueAntes;
     }
 
-    /**
-     * Desfaz uma movimentação já aplicada. Reverter uma entrada cujo estoque já
-     * foi consumido deixaria o saldo negativo, então isso é recusado.
-     */
+    @CacheEvict(cacheNames = CacheConfig.DASHBOARD, allEntries = true)
     public void reverterMovimentacao(Item item, TipoMovimentacao tipo, Integer quantidade) {
         validarQuantidade(quantidade);
 
